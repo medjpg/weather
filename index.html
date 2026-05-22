@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1a55" />
+    <title>Weather</title>
+
+    <link rel="preconnect" href="https://api.open-meteo.com" />
+    <link rel="preconnect" href="https://geocoding-api.open-meteo.com" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/glass.css" />
+    <link rel="stylesheet" href="styles/layout.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+
+    <script type="module" src="scripts/main.js"></script>
+  </head>
+
+  <body>
+    <main class="app" id="app">
+      <section class="page page--main">
+      <section class="panel panel--today glass" aria-label="Weather">
+        <!-- Location header -->
+        <header class="location-header">
+          <button class="location-button" id="location-button" type="button" aria-label="Change location">
+            <svg class="location-pin" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2.25c-4.28 0-7.75 3.47-7.75 7.75 0 5.45 6.55 11.32 7.07 11.78a1 1 0 0 0 1.36 0c.52-.46 7.07-6.33 7.07-11.78 0-4.28-3.47-7.75-7.75-7.75Z" fill="currentColor" opacity=".95"/>
+              <circle cx="12" cy="10" r="2.75" fill="#0b1a55"/>
+            </svg>
+            <span class="location-name" id="location-name">Cairo</span>
+            <svg class="location-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <span class="status-pill" id="status-pill" data-status="loading">Updating</span>
+
+          <div class="header-actions">
+            <button class="icon-button" id="settings-button" type="button" aria-label="Units" aria-haspopup="true" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.05A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.05A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.05A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.06.32.32.94 1.55 1H21a2 2 0 1 1 0 4h-.05a1.7 1.7 0 0 0-1.55 1Z"/>
+              </svg>
+            </button>
+            <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-3.05-6.74"/>
+                <polyline points="21 4 21 10 15 10"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Search overlay (replaces the old picker stub) -->
+        <div class="search-overlay" id="search-overlay" hidden>
+          <div class="search-row glass-inner">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="search-input" type="search" placeholder="Search any city worldwide…" autocomplete="off" spellcheck="false" />
+            <button class="icon-button search-close" id="search-close" type="button" aria-label="Close search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="search-body">
+            <ul class="search-results" id="search-results" role="listbox" hidden></ul>
+            <div class="search-empty" id="search-empty">
+              <p class="search-section-label" id="search-empty-label">Recent</p>
+              <ul class="search-history" id="search-history" role="listbox"></ul>
+              <p class="search-hint" id="search-hint" hidden>Start typing a city name.</p>
+            </div>
+            <p class="search-no-results" id="search-no-results" hidden>No matches.</p>
+          </div>
+        </div>
+
+        <!-- Day strip (replaces old 7-day list) -->
+        <div class="day-strip" id="day-strip" role="tablist" aria-label="Forecast days"></div>
+
+        <!-- Hero -->
+        <div class="hero">
+          <img class="hero-icon" id="hero-icon" alt="" src="assets/icons/cloudy.svg" />
+          <div class="hero-temp" id="hero-temp" data-preview="false">—°</div>
+          <div class="hero-feels" id="hero-feels" hidden>Feels like —°</div>
+          <div class="hero-condition" id="hero-condition">—</div>
+          <div class="hero-date" id="hero-date">—</div>
+        </div>
+
+        <!-- Stat chips -->
+        <div class="stat-chips" id="stat-chips">
+          <div class="chip glass-chip">
+            <span class="chip-value" id="chip-wind">— km/h</span>
+            <span class="chip-label">Wind</span>
+          </div>
+          <div class="chip glass-chip">
+            <span class="chip-value" id="chip-humidity">—%</span>
+            <span class="chip-label">Humidity</span>
+          </div>
+          <div class="chip glass-chip">
+            <span class="chip-value" id="chip-rain">—%</span>
+            <span class="chip-label">Chance of rain</span>
+          </div>
+        </div>
+
+        <!-- Hourly scroller -->
+        <div class="hourly">
+          <div class="hourly-head">
+            <h2 class="section-title">Today</h2>
+            <span class="section-link">24 hours</span>
+          </div>
+          <div class="hourly-scroller" id="hourly-scroller" role="list"></div>
+        </div>
+      </section>
+      </section><!-- /.page--main -->
+
+      <aside class="page page--history" id="history-page" hidden>
+        <section class="panel panel--history glass">
+          <header class="panel-head">
+            <h2 class="panel-title">Recent cities</h2>
+            <span class="panel-subtitle" id="history-count"></span>
+          </header>
+          <ul class="history-list" id="history-list" role="list"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <div class="page-dots" id="page-dots" hidden aria-hidden="true">
+      <span class="page-dot is-active" data-page="0"></span>
+      <span class="page-dot" data-page="1"></span>
+    </div>
+
+    <!-- Settings popover (units). Lives at the body level so its fixed
+         positioning isn't trapped inside the .glass containing block. -->
+    <div class="settings-popover" id="settings-popover" hidden role="dialog" aria-modal="true" aria-labelledby="settings-card-title">
+      <div class="settings-card glass-inner">
+        <h2 id="settings-card-title" class="settings-card-title">Units</h2>
+        <div class="settings-row">
+          <span class="settings-row-label">Temperature</span>
+          <div class="unit-toggle" role="radiogroup" data-unit-kind="temp">
+            <button class="unit-toggle-btn" type="button" data-value="C" role="radio">°C</button>
+            <button class="unit-toggle-btn" type="button" data-value="F" role="radio">°F</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Wind</span>
+          <div class="unit-toggle" role="radiogroup" data-unit-kind="wind">
+            <button class="unit-toggle-btn" type="button" data-value="kmh" role="radio">km/h</button>
+            <button class="unit-toggle-btn" type="button" data-value="mph" role="radio">mph</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
